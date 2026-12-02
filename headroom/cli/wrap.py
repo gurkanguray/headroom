@@ -9685,10 +9685,12 @@ def omp(
         current_env: dict[str, str],
         current_display: list[str],
     ) -> tuple[tuple, dict[str, str], list[str]]:
-        del current_env, current_display
+        del current_display
         models_file, _ = _inject_omp_models_override(actual_port, project)
         click.echo(f"  models.yml override written: {models_file}")
-        actual_env, actual_display = _build_omp_launch_env(actual_port, os.environ, project=project)
+        actual_env, actual_display = _build_omp_launch_env(
+            actual_port, current_env, project=project
+        )
         return current_args, actual_env, actual_display
 
     _launch_tool(
