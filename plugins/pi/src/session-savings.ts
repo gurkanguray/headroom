@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readFile, rename, writeFile } from "node:fs/promises";
 
 export interface SessionSavings {
 	tokensSaved: number;
@@ -61,9 +62,8 @@ export async function saveSessionSavings(
 	savings: SessionSavings,
 ): Promise<void> {
 	if (!sessionFile) return;
-	await writeFile(
-		sessionSavingsPath(sessionFile),
-		`${JSON.stringify(savings)}\n`,
-		"utf8",
-	);
+	const target = sessionSavingsPath(sessionFile);
+	const temp = `${target}.${randomUUID()}.tmp`;
+	await writeFile(temp, `${JSON.stringify(savings)}\n`, "utf8");
+	await rename(temp, target);
 }

@@ -64,6 +64,7 @@ export class HeadroomRuntime {
 	#modelId = "unknown";
 	#sessionFile: string | undefined;
 	#restoreGeneration = 0;
+	#persistence: Promise<void> = Promise.resolve();
 
 	constructor(options: HeadroomRuntimeOptions) {
 		this.#config = {
@@ -113,12 +114,16 @@ export class HeadroomRuntime {
 		void this.#restoreAndStart();
 	}
 
-	persistSessionSavings(): void {
+	persistSessionSavings(): Promise<void> {
 		const sessionFile = this.#sessionFile;
-		if (!sessionFile) return;
-		void saveSessionSavings(sessionFile, this.#sessionSavings()).catch(
-			() => undefined,
-		);
+		if (!sessionFile) return this.#persistence;
+		const savings = this.#sessionSavings();
+		const write = this.#persistence
+			.catch(() => undefined)
+			.then(() => saveSessionSavings(sessionFile, savings))
+			.catch(() => undefined);
+		this.#persistence = write;
+		return write;
 	}
 
 	restoreSessionSavings(savings: SessionSavings): void {
@@ -221,8 +226,8 @@ export class HeadroomRuntime {
 		return healthy;
 	}
 
-	stop(): void {
-		this.persistSessionSavings();
+	async stop(): Promise<void> {
+		await this.persistSessionSavings();
 		this.#worker.stop();
 		try {
 			this.#context?.ui.setStatus("headroom", undefined);

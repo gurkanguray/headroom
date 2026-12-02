@@ -284,7 +284,7 @@ describe("HeadroomRuntime", () => {
 			bytesSaved: 12_000,
 			retrievals: 2,
 		});
-		first.stop();
+		await first.stop();
 
 		const resumed = new HeadroomRuntime({
 			config: config(),
@@ -298,7 +298,7 @@ describe("HeadroomRuntime", () => {
 			"headroom",
 			"Headroom saved 8,593 tokens this session",
 		);
-		resumed.stop();
+		await resumed.stop();
 	});
 
 	it("turns off substitution without clearing prepared state", () => {

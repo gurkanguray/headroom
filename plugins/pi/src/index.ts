@@ -70,7 +70,7 @@ export function registerHeadroomExtension(
       if (generation !== lifecycleGeneration) {
         if (!sessionOpen && runtime === active) {
           runtime = undefined;
-          active.stop();
+          await active.stop();
         }
         return;
       }
@@ -104,13 +104,13 @@ export function registerHeadroomExtension(
     }
   });
 
-  pi.on("session_shutdown", (_event, ctx) => {
+  pi.on("session_shutdown", async (_event, ctx) => {
     sessionOpen = false;
     lifecycleGeneration += 1;
     const active = runtime;
     runtime = undefined;
     try {
-      active?.stop();
+      await active?.stop();
     } catch {
       try {
         ctx.ui.setStatus("headroom", undefined);
