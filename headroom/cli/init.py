@@ -1277,10 +1277,12 @@ def _init_native_hosts_locked(
 
         native_targets = [host for host, _binary in hosts]
         final_targets = sorted(
-            set(previous_manifest.targets if previous_manifest else []).union(native_targets)
+            set(manifest.targets)
+            .union(native_targets)
+            .union(previous_manifest.targets if previous_manifest else [])
         )
         provisional = deepcopy(manifest)
-        provisional.targets = list(previous_manifest.targets if previous_manifest else [])
+        provisional.targets = list(sorted(set(manifest.targets).union(previous_manifest.targets if previous_manifest else [])))
         provisional.artifacts = list(previous_manifest.artifacts if previous_manifest else [])
         provisional.supervisor_kind = SupervisorKind.TASK.value
         _save_manifest_verified(provisional)

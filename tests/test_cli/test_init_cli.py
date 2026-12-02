@@ -1095,6 +1095,56 @@ def test_native_batch_installs_shared_supervisor_once(monkeypatch) -> None:
     assert calls == ["supervisor", "runtime"]
 
 
+def test_native_init_preserves_non_native_targets_without_prior_manifest(monkeypatch) -> None:
+    init_cli, _ = _load_init_module(monkeypatch)
+    manifest = init_cli._build_runtime_manifest(
+        profile="init-user",
+        existing=None,
+        targets=["claude", "pi"],
+        port=8787,
+        backend="anthropic",
+        anyllm_provider=None,
+        region=None,
+        memory=False,
+    )
+    monkeypatch.setattr(init_cli, "inspect_host_package", lambda host, binary: None)
+    monkeypatch.setattr(
+        init_cli,
+        "ensure_host_package",
+        lambda host, binary, version, existing: init_cli.ArtifactRecord(
+            "pi-extension-package", host, {"version": version, "owned": True}
+        ),
+    )
+    monkeypatch.setattr(
+        init_cli,
+        "ensure_extension_config",
+        lambda port, existing: init_cli.ArtifactRecord(
+            "pi-extension-config", str(init_cli.extension_config_path()), {}
+        ),
+    )
+    monkeypatch.setattr(init_cli, "install_supervisor", lambda value: [])
+    monkeypatch.setattr(init_cli, "_start_profile_strict_locked", lambda value: None)
+    monkeypatch.setattr(init_cli, "_save_manifest_verified", lambda value: None)
+    monkeypatch.setattr(init_cli, "_snapshot_extension_config", lambda: (False, b"", None))
+    monkeypatch.setattr(init_cli, "_expected_extension_config", lambda *args, **kwargs: b"")
+    monkeypatch.setattr(init_cli, "_snapshot_files", lambda paths: {})
+    monkeypatch.setattr(init_cli, "_task_file_paths", lambda manifest: [])
+    monkeypatch.setattr(init_cli, "_snapshot_scheduler", lambda manifest: ("none", None))
+    monkeypatch.setattr(init_cli, "runtime_status", lambda manifest: "stopped")
+    monkeypatch.setattr(init_cli, "wait_ready", lambda manifest, timeout_seconds=1: False)
+    from contextlib import nullcontext
+    monkeypatch.setattr(init_cli, "acquire_runtime_start_lock", lambda profile: nullcontext(True))
+    init_cli._init_native_hosts(
+        hosts=[("pi", "/bin/pi")],
+        release="1.2.3",
+        manifest=manifest,
+        manifest_snapshot=(False, b"", None),
+        port=8787,
+    )
+
+    assert manifest.targets == ["claude", "pi"]
+
+
 def test_native_init_saves_provisional_before_supervisor_and_holds_start_lock(monkeypatch) -> None:
     init_cli, _ = _load_init_module(monkeypatch)
     manifest = init_cli._build_runtime_manifest(
