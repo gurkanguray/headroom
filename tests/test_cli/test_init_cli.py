@@ -1254,6 +1254,44 @@ def test_native_platform_scheduler_snapshot_restore(
         ]
 
 
+def test_restore_windows_task_closes_mkstemp_fd_before_unlink(
+    monkeypatch, tmp_path: Path
+) -> None:
+    init_cli, _ = _load_init_module(monkeypatch)
+    created_fds: list[int] = []
+    closed: list[int] = []
+    real_close = init_cli.os.close
+    real_mkstemp = init_cli.tempfile.mkstemp
+
+    def fake_mkstemp(*args, **kwargs):
+        fd, path = real_mkstemp(*args, dir=str(tmp_path), **kwargs)
+        created_fds.append(fd)
+        return fd, path
+
+    def tracking_close(fd_arg: int) -> None:
+        closed.append(fd_arg)
+        real_close(fd_arg)
+
+    commands: list[list[str]] = []
+    monkeypatch.setattr(init_cli.tempfile, "mkstemp", fake_mkstemp)
+    monkeypatch.setattr(init_cli.os, "close", tracking_close)
+    monkeypatch.setattr(init_cli, "run", lambda command, **kwargs: commands.append(command))
+
+    init_cli._restore_windows_task("headroom-init-user-startup", b"<Task/>")
+
+    assert created_fds and created_fds[0] in closed
+    assert len(commands) == 1
+    assert commands[0][:5] == [
+        "schtasks",
+        "/Create",
+        "/TN",
+        "headroom-init-user-startup",
+        "/XML",
+    ]
+    assert commands[0][6] == "/F"
+    assert not Path(commands[0][5]).exists()
+
+
 @pytest.mark.parametrize("platform", ["linux", "darwin", "win32"])
 def test_native_scheduler_snapshot_transient_failure_aborts_before_mutation(
     monkeypatch, platform: str

@@ -1029,7 +1029,9 @@ def _snapshot_scheduler(manifest: Any) -> tuple[str, Any]:
 
 
 def _restore_windows_task(name: str, xml: bytes) -> None:
-    temp = Path(tempfile.mkstemp(suffix=".xml")[1])
+    fd, path = tempfile.mkstemp(suffix=".xml")
+    temp = Path(path)
+    os.close(fd)
     try:
         temp.write_bytes(xml)
         run(["schtasks", "/Create", "/TN", name, "/XML", str(temp), "/F"], check=True)
