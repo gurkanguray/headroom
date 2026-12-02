@@ -1070,6 +1070,17 @@ def test_pi_extension_publish_blocks_pypi() -> None:
     assert "verify-pi-extension" in jobs["create-release"]["needs"]
     assert "needs.verify-pi-extension.result == 'success'" in jobs["create-release"]["if"]
 
+def test_npm_skip_gates_pi_extension_publish_and_release_gate() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    jobs = workflow["jobs"]
+
+    assert "vars.NPM_SKIP != 'true'" in jobs["publish-pi-extension"]["if"]
+    assert "vars.NPM_SKIP != 'true'" in jobs["verify-pi-extension"]["if"]
+    create_if = jobs["create-release"]["if"]
+    assert "(vars.NPM_SKIP == 'true' || needs.verify-pi-extension.result == 'success')" in create_if
+    assert "(vars.NPM_SKIP == 'true' || needs.publish-npm.result == 'success')" in create_if
+    assert "(vars.PYPI_SKIP == 'true' || needs.publish-pypi.result == 'success')" in create_if
+
 
 def test_pi_extension_registry_gate_uses_exact_version() -> None:
     content = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
