@@ -1095,6 +1095,53 @@ def test_native_batch_installs_shared_supervisor_once(monkeypatch) -> None:
     assert calls == ["supervisor", "runtime"]
 
 
+def test_remove_last_native_target_preserves_shared_supervisor_for_other_targets(
+    monkeypatch,
+) -> None:
+    init_cli, _ = _load_init_module(monkeypatch)
+    manifest = init_cli._build_runtime_manifest(
+        profile="init-user",
+        existing=None,
+        targets=["claude", "pi"],
+        port=8787,
+        backend="anthropic",
+        anyllm_provider=None,
+        region=None,
+        memory=False,
+    )
+    manifest.supervisor_kind = init_cli.SupervisorKind.SERVICE.value
+    manifest.artifacts.extend(
+        [
+            init_cli.ArtifactRecord(
+                "pi-extension-package", "pi", {"version": "1.2.3", "owned": True}
+            ),
+            init_cli.ArtifactRecord(
+                "pi-extension-config", str(init_cli.extension_config_path()), {}
+            ),
+            init_cli.ArtifactRecord("service-unit", "/tmp/headroom.service", {}),
+        ]
+    )
+
+    supervisor_calls: list[str] = []
+    monkeypatch.setattr(init_cli, "remove_supervisor", lambda value: supervisor_calls.append("remove"))
+    monkeypatch.setattr(init_cli, "stop_runtime", lambda value: supervisor_calls.append("stop"))
+    monkeypatch.setattr(init_cli, "delete_manifest", lambda profile: supervisor_calls.append("delete"))
+    monkeypatch.setattr(init_cli, "remove_owned_extension_config", lambda value: None)
+    monkeypatch.setattr(init_cli, "remove_owned_host_package", lambda *args: None)
+    monkeypatch.setattr(init_cli, "_save_manifest_verified", lambda value: None)
+    monkeypatch.setattr(init_cli.shutil, "which", lambda name: f"/bin/{name}")
+
+    package = next(a for a in manifest.artifacts if a.kind == "pi-extension-package")
+    init_cli._remove_native_target_locked("pi", manifest, package)
+
+    assert supervisor_calls == []
+    assert manifest.targets == ["claude"]
+    assert manifest.supervisor_kind == init_cli.SupervisorKind.SERVICE.value
+    assert all(a.kind != "pi-extension-config" for a in manifest.artifacts)
+    assert all(a.kind != "pi-extension-package" for a in manifest.artifacts)
+    assert any(a.kind == "service-unit" for a in manifest.artifacts)
+
+
 def test_native_init_saves_provisional_before_supervisor_and_holds_start_lock(monkeypatch) -> None:
     init_cli, _ = _load_init_module(monkeypatch)
     manifest = init_cli._build_runtime_manifest(
