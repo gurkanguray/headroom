@@ -72,6 +72,33 @@ describe("validateConfig", () => {
       "test.baseUrl host other.example.com is not in remoteHosts; using http://127.0.0.1:8787",
     );
   });
+  it("accepts allowlisted hosts containing s and rejects embedded whitespace", () => {
+    const allowed = validateConfig(
+      {
+        allowRemote: true,
+        remoteHosts: ["server.example"],
+        baseUrl: "https://server.example",
+      },
+      "test",
+    );
+
+    expect(allowed.config.baseUrl).toBe("https://server.example");
+    expect(allowed.config.remoteHosts).toEqual(["server.example"]);
+    expect(allowed.warnings).toEqual([]);
+
+    const rejected = validateConfig(
+      {
+        allowRemote: true,
+        remoteHosts: ["bad host", "bad\thost"],
+      },
+      "test",
+    );
+
+    expect(rejected.config.remoteHosts).toEqual(DEFAULT_CONFIG.remoteHosts);
+    expect(rejected.warnings).toContain(
+      "test.remoteHosts must be an array of exact hostnames; using defaults",
+    );
+  });
 
   it("normalizes and deduplicates protected tool names", () => {
     const result = validateConfig(

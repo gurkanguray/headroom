@@ -78,7 +78,7 @@ function normalizeHosts(value: unknown): string[] | undefined {
     .filter(Boolean);
   if (
     hosts.length !== value.length ||
-    hosts.some((host) => /[/?#@*\\s]/.test(host))
+    hosts.some((host) => /[/?#@*\\\s]/.test(host))
   ) {
     return undefined;
   }
