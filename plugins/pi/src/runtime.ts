@@ -99,9 +99,24 @@ export class HeadroomRuntime {
 		});
 	}
 
-	start(ctx: ExtensionContext): void {
+	async start(ctx: ExtensionContext): Promise<void> {
 		this.#context = ctx;
-		this.#sessionFile = ctx.sessionManager?.getSessionFile() ?? undefined;
+		const nextSessionFile =
+			ctx.sessionManager?.getSessionFile() ?? undefined;
+		if (nextSessionFile !== this.#sessionFile) {
+			await this.persistSessionSavings();
+			this.#sessionFile = nextSessionFile;
+			this.restoreSessionSavings({
+				tokensSaved: 0,
+				tokensBefore: 0,
+				tokensAfter: 0,
+				bytesSaved: 0,
+				retrievals: 0,
+			});
+			this.#lastTransform = emptyTransformStats();
+		} else {
+			this.#sessionFile = nextSessionFile;
+		}
 		if (!this.#warningsShown && this.#warnings.length > 0 && ctx.hasUI) {
 			this.#warningsShown = true;
 			try {
@@ -110,13 +125,13 @@ export class HeadroomRuntime {
 				// Host UI failures cannot affect context handling.
 			}
 		}
-		void this.#restoreAndStart();
+		await this.#restoreAndStart();
 	}
 
-	persistSessionSavings(): void {
+	persistSessionSavings(): Promise<void> {
 		const sessionFile = this.#sessionFile;
-		if (!sessionFile) return;
-		void saveSessionSavings(sessionFile, this.#sessionSavings()).catch(
+		if (!sessionFile) return Promise.resolve();
+		return saveSessionSavings(sessionFile, this.#sessionSavings()).catch(
 			() => undefined,
 		);
 	}
@@ -221,8 +236,8 @@ export class HeadroomRuntime {
 		return healthy;
 	}
 
-	stop(): void {
-		this.persistSessionSavings();
+	async stop(): Promise<void> {
+		await this.persistSessionSavings();
 		this.#worker.stop();
 		try {
 			this.#context?.ui.setStatus("headroom", undefined);

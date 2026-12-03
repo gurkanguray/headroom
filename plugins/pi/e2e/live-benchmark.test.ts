@@ -112,6 +112,7 @@ describe("live extension benchmark", () => {
               completed:
                 snapshot.worker.accepted +
                 snapshot.worker.rejected +
+                snapshot.worker.skipped +
                 snapshot.worker.dropped,
               queued: snapshot.worker.queued,
               active: snapshot.worker.active,
@@ -190,6 +191,7 @@ describe("live extension benchmark", () => {
           accepted: snapshot.worker.accepted,
           rejected: snapshot.worker.rejected,
           dropped: snapshot.worker.dropped,
+          skipped: snapshot.worker.skipped,
           state: snapshot.worker.state,
           lastError: snapshot.worker.lastError,
           tokensBefore: snapshot.tokensBefore,

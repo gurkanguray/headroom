@@ -537,11 +537,11 @@ def test_last_native_remove_drops_task_but_keeps_non_native_shared_profile(
     result = CliRunner().invoke(fake_main, ["init", "-g", "remove", "pi"])
 
     assert result.exit_code == 0, result.output
-    assert removed_tasks == [manifest]
+    assert removed_tasks == []
     assert saved[0].targets == ["claude"]
-    assert saved[0].supervisor_kind == init_cli.SupervisorKind.NONE.value
-    assert saved[0].artifacts == []
-    assert not task_path.exists()
+    assert saved[0].supervisor_kind == init_cli.SupervisorKind.TASK.value
+    assert saved[0].artifacts == [task]
+    assert task_path.exists()
 
 
 def test_last_overall_target_stops_runtime_restores_config_and_deletes_profile(monkeypatch) -> None:

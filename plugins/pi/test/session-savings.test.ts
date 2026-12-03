@@ -59,4 +59,43 @@ describe("session savings persistence", () => {
 			retrievals: 0,
 		});
 	});
+
+	it("serializes overlapping writes so the latest snapshot wins", async () => {
+		const directory = await mkdtemp(join(tmpdir(), "headroom-pi-session-"));
+		const sessionFile = join(directory, "chat.jsonl");
+		await writeFile(sessionFile, "{}\n");
+
+		const writes = [
+			saveSessionSavings(sessionFile, {
+				tokensSaved: 100,
+				tokensBefore: 200,
+				tokensAfter: 100,
+				bytesSaved: 10,
+				retrievals: 1,
+			}),
+			saveSessionSavings(sessionFile, {
+				tokensSaved: 500,
+				tokensBefore: 1_000,
+				tokensAfter: 500,
+				bytesSaved: 50,
+				retrievals: 2,
+			}),
+			saveSessionSavings(sessionFile, {
+				tokensSaved: 900,
+				tokensBefore: 1_800,
+				tokensAfter: 900,
+				bytesSaved: 90,
+				retrievals: 3,
+			}),
+		];
+		await Promise.all(writes);
+
+		await expect(loadSessionSavings(sessionFile)).resolves.toEqual({
+			tokensSaved: 900,
+			tokensBefore: 1_800,
+			tokensAfter: 900,
+			bytesSaved: 90,
+			retrievals: 3,
+		});
+	});
 });

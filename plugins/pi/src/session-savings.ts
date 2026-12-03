@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, writeFile } from "node:fs/promises";
 
 export interface SessionSavings {
 	tokensSaved: number;
@@ -15,6 +15,8 @@ const EMPTY_SAVINGS: SessionSavings = {
 	bytesSaved: 0,
 	retrievals: 0,
 };
+
+const pendingWrites = new Map<string, Promise<void>>();
 
 export function sessionSavingsPath(sessionFile: string): string {
 	return sessionFile.replace(/(\.[^./]+)?$/, ".headroom-savings.json");
@@ -61,9 +63,25 @@ export async function saveSessionSavings(
 	savings: SessionSavings,
 ): Promise<void> {
 	if (!sessionFile) return;
-	await writeFile(
-		sessionSavingsPath(sessionFile),
-		`${JSON.stringify(savings)}\n`,
-		"utf8",
-	);
+	const path = sessionSavingsPath(sessionFile);
+	const previous = pendingWrites.get(path) ?? Promise.resolve();
+	const write = previous.catch(() => undefined).then(async () => {
+		const tmp = `${path}.tmp`;
+		await writeFile(tmp, `${JSON.stringify(savings)}\n`, "utf8");
+		await rename(tmp, path);
+	});
+	pendingWrites.set(path, write);
+	try {
+		await write;
+	} finally {
+		if (pendingWrites.get(path) === write) pendingWrites.delete(path);
+	}
+}
+
+export async function flushSessionSavings(
+	sessionFile: string | undefined,
+): Promise<void> {
+	if (!sessionFile) return;
+	const path = sessionSavingsPath(sessionFile);
+	await (pendingWrites.get(path) ?? Promise.resolve()).catch(() => undefined);
 }

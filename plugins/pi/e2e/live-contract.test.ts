@@ -137,11 +137,11 @@ describe("live Headroom contract", () => {
 			url: `${baseUrl}/v1/compress`,
 			body: { model: modelA },
 		});
-		expect(
-			requests
-				.filter((request) => request.url.includes("/v1/retrieve/"))
-				.every((request) => request.url.startsWith(baseUrl)),
-		).toBe(true);
+		const retrieveRequests = requests.filter(
+			(request) => request.url === `${baseUrl}/v1/retrieve`,
+		);
+		expect(retrieveRequests.length).toBeGreaterThan(0);
+		expect(retrieveRequests.length).toBe(retrieved.size);
 
 		const cache = new PreparedCache(config.maxCacheBytes);
 		expect(cache.set(entry)).toBe(true);

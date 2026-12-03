@@ -276,7 +276,7 @@ describe("HeadroomRuntime", () => {
 			config: config(),
 			client: client(),
 		});
-		first.start(context(100_000, sessionFile));
+		await first.start(context(100_000, sessionFile));
 		first.restoreSessionSavings({
 			tokensSaved: 8_593,
 			tokensBefore: 40_000,
@@ -284,23 +284,65 @@ describe("HeadroomRuntime", () => {
 			bytesSaved: 12_000,
 			retrievals: 2,
 		});
-		first.stop();
+		await first.stop();
 
 		const resumed = new HeadroomRuntime({
 			config: config(),
 			client: client(),
 		});
 		const ctx = context(100_000, sessionFile);
-		resumed.start(ctx);
+		await resumed.start(ctx);
 		await vi.waitFor(() => expect(resumed.snapshot().tokensSaved).toBe(8_593));
 		expect(resumed.snapshot().retrievals).toBe(2);
 		expect(ctx.ui.setStatus).toHaveBeenCalledWith(
 			"headroom",
 			"Headroom saved 8,593 tokens this session",
 		);
-		resumed.stop();
+		await resumed.stop();
 	});
 
+	it("persists and isolates savings across session switches", async () => {
+		const directory = await mkdtemp(join(tmpdir(), "headroom-pi-switch-"));
+		const sessionA = join(directory, "a.jsonl");
+		const sessionB = join(directory, "b.jsonl");
+		await writeFile(sessionA, "{}\n");
+		await writeFile(sessionB, "{}\n");
+
+		const runtime = new HeadroomRuntime({
+			config: config(),
+			client: client(),
+		});
+		await runtime.start(context(100_000, sessionA));
+		runtime.restoreSessionSavings({
+			tokensSaved: 100,
+			tokensBefore: 200,
+			tokensAfter: 100,
+			bytesSaved: 10,
+			retrievals: 1,
+		});
+
+		await runtime.start(context(100_000, sessionB));
+		expect(runtime.snapshot().tokensSaved).toBe(0);
+		expect(runtime.snapshot().retrievals).toBe(0);
+
+		const resumedA = new HeadroomRuntime({
+			config: config(),
+			client: client(),
+		});
+		await resumedA.start(context(100_000, sessionA));
+		await vi.waitFor(() => expect(resumedA.snapshot().tokensSaved).toBe(100));
+		expect(resumedA.snapshot().retrievals).toBe(1);
+		await resumedA.stop();
+
+		const resumedB = new HeadroomRuntime({
+			config: config(),
+			client: client(),
+		});
+		await resumedB.start(context(100_000, sessionB));
+		expect(resumedB.snapshot().tokensSaved).toBe(0);
+		await resumedB.stop();
+		await runtime.stop();
+	});
 	it("turns off substitution without clearing prepared state", () => {
 		const cache = new PreparedCache(1_000_000);
 		const old = message("1", "x".repeat(20));
