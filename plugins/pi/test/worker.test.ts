@@ -243,6 +243,32 @@ describe("CompressionWorker", () => {
 		worker.stop();
 	});
 
+	it("ignores a resolved deferred compression after stop", async () => {
+		const pending = deferred<unknown>();
+		const accepted: unknown[] = [];
+		const worker = new CompressionWorker({
+			client: client(() => pending.promise),
+			cache: new PreparedCache(1_000_000),
+			onAccepted: (entry) => accepted.push(entry),
+		});
+		const item = candidate("a");
+
+		worker.enqueue(item, "model");
+		await flushMicrotasks();
+		worker.stop();
+		expect(worker.stats().state).toBe("stopped");
+
+		pending.resolve(validResponse(item));
+		await flushMicrotasks();
+		await flushMicrotasks();
+
+		expect(worker.stats().accepted).toBe(0);
+		expect(worker.stats().rejected).toBe(0);
+		expect(worker.stats().skipped).toBe(0);
+		expect(worker.stats().state).toBe("stopped");
+		expect(accepted).toHaveLength(0);
+	});
+
 	it("records cache_full separately from validation rejection", async () => {
 		const item = candidate("a");
 		const worker = new CompressionWorker({
