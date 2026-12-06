@@ -6201,14 +6201,15 @@ def create_app(config: ProxyConfig | None = None) -> FastAPI:
                 await proxy.metrics.export(),
                 media_type="text/plain; version=0.0.4",
             )
-        except Exception as exc:
+        except Exception:
+            logger.exception("Prometheus /metrics scrape failed")
             count = proxy.metrics.record_scrape_error()
             body = (
                 "# HELP headroom_metrics_scrape_errors_total "
                 "Failed Prometheus /metrics scrapes\n"
                 "# TYPE headroom_metrics_scrape_errors_total counter\n"
                 f"headroom_metrics_scrape_errors_total {count}\n"
-                f"# scrape_error {type(exc).__name__}: {exc}\n"
+                "# scrape_error internal\n"
             )
             return PlainTextResponse(
                 body,

@@ -70,11 +70,11 @@ export function registerHeadroomExtension(
       if (generation !== lifecycleGeneration) {
         if (!sessionOpen && runtime === active) {
           runtime = undefined;
-          active.stop();
+          await active.stop();
         }
         return;
       }
-      active.start(ctx);
+      await active.start(ctx);
     } catch {
       if (generation === lifecycleGeneration) {
         notify(
@@ -86,31 +86,31 @@ export function registerHeadroomExtension(
     }
   });
 
-  pi.on("tool_result", (event, ctx) => {
+  pi.on("tool_result", async (event, ctx) => {
     try {
-      runtime?.observeToolResult(event, ctx);
+      await runtime?.observeToolResult(event, ctx);
     } catch {
       return undefined;
     }
     return undefined;
   });
 
-  pi.on("context", (event, ctx) => {
+  pi.on("context", async (event, ctx) => {
     try {
-      const messages = runtime?.transform(event.messages, ctx);
+      const messages = await runtime?.transform(event.messages, ctx);
       return messages ? { messages } : undefined;
     } catch {
       return undefined;
     }
   });
 
-  pi.on("session_shutdown", (_event, ctx) => {
+  pi.on("session_shutdown", async (_event, ctx) => {
     sessionOpen = false;
     lifecycleGeneration += 1;
     const active = runtime;
     runtime = undefined;
     try {
-      active?.stop();
+      await active?.stop();
     } catch {
       try {
         ctx.ui.setStatus("headroom", undefined);

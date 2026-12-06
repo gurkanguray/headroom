@@ -2117,9 +2117,9 @@ def test_metrics_scrape_survives_export_failure(monkeypatch) -> None:
         response = client.get("/metrics")
 
     assert response.status_code == 500
-    assert "savings snapshot exploded" in response.text
     assert "headroom_metrics_scrape_errors_total" in response.text
-
+    assert "# scrape_error internal" in response.text
+    assert "savings snapshot exploded" not in response.text
 
 def test_normalize_history_entry_defaults_missing_cache_fields(tmp_path):
     # Regression: history points written before cache-savings tracking existed

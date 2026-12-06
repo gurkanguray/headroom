@@ -1939,6 +1939,20 @@ def _remove_native_target_locked(host: Literal["pi", "omp"], manifest: Any, pack
     )
     if config is not None:
         remove_owned_extension_config(config)
+
+    if remaining_targets:
+        manifest.targets = remaining_targets
+        if package is not None:
+            manifest.artifacts.remove(package)
+        manifest.artifacts = [
+            artifact
+            for artifact in manifest.artifacts
+            if artifact.kind != "pi-extension-config"
+        ]
+        _save_manifest_verified(manifest)
+        click.echo(f"Removed durable {host} integration.")
+        return
+
     task_paths = _task_file_paths(manifest)
     remove_supervisor(manifest)
     manifest.targets = remaining_targets
@@ -1962,16 +1976,12 @@ def _remove_native_target_locked(host: Literal["pi", "omp"], manifest: Any, pack
         }
     ]
     manifest.supervisor_kind = SupervisorKind.NONE.value
-
-    if manifest.targets:
-        _save_manifest_verified(manifest)
-    else:
-        stop_runtime(manifest)
-        delete_manifest(manifest.profile)
-        if profile_root(manifest.profile).exists():
-            raise click.ClickException(
-                f"Could not verify deletion of profile {manifest.profile!r}."
-            )
+    stop_runtime(manifest)
+    delete_manifest(manifest.profile)
+    if profile_root(manifest.profile).exists():
+        raise click.ClickException(
+            f"Could not verify deletion of profile {manifest.profile!r}."
+        )
     click.echo(f"Removed durable {host} integration.")
 
 

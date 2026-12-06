@@ -137,11 +137,11 @@ describe("live Headroom contract", () => {
 			url: `${baseUrl}/v1/compress`,
 			body: { model: modelA },
 		});
-		expect(
-			requests
-				.filter((request) => request.url.includes("/v1/retrieve/"))
-				.every((request) => request.url.startsWith(baseUrl)),
-		).toBe(true);
+		const retrieveRequests = requests.filter(
+			(request) => request.url === `${baseUrl}/v1/retrieve`,
+		);
+		expect(retrieveRequests.length).toBeGreaterThan(0);
+		expect(retrieveRequests.length).toBe(retrieved.size);
 
 		const cache = new PreparedCache(config.maxCacheBytes);
 		expect(cache.set(entry)).toBe(true);
@@ -150,7 +150,7 @@ describe("live Headroom contract", () => {
 		const old = toolResult("live-contract", originalText);
 		const recent = toolResult("recent", "recent".repeat(10));
 		const rawBefore = structuredClone([old, recent]);
-		const transformed = runtime.transform(
+		const transformed = await runtime.transform(
 			[old, recent] as never,
 			context(modelB),
 		);
