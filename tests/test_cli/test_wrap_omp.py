@@ -286,11 +286,18 @@ def test_wrap_omp_rewrites_both_routes_after_proxy_port_fallback(
             ],
             kwargs["configure_launch"],
         )
+        # Simulate launcher: it sets HEADROOM_PORT and rewrites env before calling configure_launch.
+        launcher_env = cast(dict[str, str], dict(kwargs["env"]))
+        launcher_env["HEADROOM_PORT"] = "8788"
+        launcher_display = [
+            line.replace("127.0.0.1:8787", "127.0.0.1:8788")
+            for line in cast(list[str], kwargs["env_vars_display"])
+        ]
         args, env, display = configure(
             8788,
             cast(tuple, kwargs["args"]),
-            cast(dict[str, str], kwargs["env"]),
-            cast(list[str], kwargs["env_vars_display"]),
+            launcher_env,
+            launcher_display,
         )
         captured.update(args=args, env=env, display=display)
 
@@ -303,6 +310,7 @@ def test_wrap_omp_rewrites_both_routes_after_proxy_port_fallback(
     assert result.exit_code == 0, result.output
     env = captured["env"]
     assert isinstance(env, dict)
+    assert env["HEADROOM_PORT"] == "8788"
     assert env["HEADROOM_PI_BASE_URL"] == "http://127.0.0.1:8788"
     models = yaml.safe_load(omp_home.read_text(encoding="utf-8"))
     base_url = models["providers"]["anthropic"]["baseUrl"]
@@ -313,6 +321,7 @@ def test_wrap_omp_rewrites_both_routes_after_proxy_port_fallback(
         f"models.yml: providers.openai.baseUrl={openai_base_url}",
         f"models.yml: providers.openai-codex.baseUrl={openai_base_url}",
         "HEADROOM_PI_BASE_URL=http://127.0.0.1:8788",
+        "HEADROOM_PORT=8788",
     ]
 
 

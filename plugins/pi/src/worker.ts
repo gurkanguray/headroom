@@ -197,11 +197,13 @@ export class CompressionWorker {
 				item.modelId,
 				controller.signal,
 			);
+			if (this.#stopped || controller.signal.aborted) return;
 			const outcome = await validateCompression(
 				item.candidate,
 				response,
 				(hash) => this.#client.retrieve(hash, controller.signal),
 			);
+			if (this.#stopped || controller.signal.aborted) return;
 			if (!isPreparedEntry(outcome)) {
 				if (outcome?.status === "skipped") {
 					this.#skipped += 1;

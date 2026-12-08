@@ -188,6 +188,31 @@ describe("CompressionWorker", () => {
 		expect(worker.stats().state).toBe("stopped");
 	});
 
+	it("ignores an in-flight compression that resolves after stop", async () => {
+		const pending = deferred<unknown>();
+		const accepted: string[] = [];
+		const cache = new PreparedCache(1_000_000);
+		const item = candidate("a");
+		const worker = new CompressionWorker({
+			client: client(async () => pending.promise),
+			cache,
+			onAccepted: (entry) => accepted.push(entry.key),
+		});
+
+		worker.enqueue(item, "model");
+		await flushMicrotasks();
+		expect(worker.stats().active).toBe(1);
+
+		worker.stop();
+		pending.resolve(validResponse(item));
+		await flushMicrotasks();
+		await flushMicrotasks();
+
+		expect(accepted).toEqual([]);
+		expect(cache.get(item.key)).toBeUndefined();
+		expect(worker.stats().accepted).toBe(0);
+		expect(worker.stats().state).toBe("stopped");
+	});
 	it("counts rejected validation without caching it", async () => {
 		const cache = new PreparedCache(1_000_000);
 		const item = candidate("a");
