@@ -808,7 +808,8 @@ jobs:
     needs: [detect-version, build]
     if: >-
       github.event_name != 'pull_request' &&
-      github.event.inputs.dry_run != 'true'
+      github.event.inputs.dry_run != 'true' &&
+      vars.NPM_SKIP != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -869,6 +870,10 @@ jobs:
 
   verify-pi-extension:
     needs: [detect-version, build, publish-pi-extension]
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.event.inputs.dry_run != 'true' &&
+      vars.NPM_SKIP != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -1307,7 +1312,8 @@ jobs:
         needs.build-wheels.result == 'success' &&
         needs.collect-dist.result == 'success' &&
         needs.smoke-import-wheels.result == 'success' &&
-        needs.verify-pi-extension.result == 'success' &&
+        (vars.NPM_SKIP == 'true' || needs.verify-pi-extension.result == 'success') &&
+        (vars.NPM_SKIP == 'true' || needs.publish-npm.result == 'success') &&
         (vars.PYPI_SKIP == 'true' || needs.publish-pypi.result == 'success')
       }}
     runs-on: ubuntu-latest

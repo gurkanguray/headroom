@@ -885,13 +885,13 @@ def test_native_extension_config_warns_on_malformed_json(tmp_path) -> None:
 
 def test_metrics_check_fails_on_scrape_error() -> None:
     result = check_metrics(
-        (500, "# scrape_error RuntimeError: savings snapshot exploded\n"),
+        (500, "# scrape_error internal\n"),
         "http://127.0.0.1:8787",
     )
 
     assert result.status == FAIL
-    assert "savings snapshot exploded" in result.summary
-
+    assert "scrape failed" in result.summary
+    assert "internal" in result.summary
 
 def test_metrics_check_passes_on_core_counter() -> None:
     result = check_metrics(

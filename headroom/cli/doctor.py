@@ -749,7 +749,11 @@ def check_codex_routing(
 
 
 def check_native_extension(
-    host: Literal["pi", "omp"], binary: str | None, expected_version: str | None
+    host: Literal["pi", "omp"],
+    binary: str | None,
+    expected_version: str | None,
+    *,
+    configured: bool = False,
 ) -> CheckResult:
     """Check a native host's enabled Headroom extension without changing it."""
     name = f"{host} extension"
@@ -767,6 +771,12 @@ def check_native_extension(
         return CheckResult(name=name, status=WARN, summary=f"could not inspect package: {exc}")
     hint = f"repair it with: headroom init -g {host}"
     if package is None:
+        if not configured:
+            return CheckResult(
+                name=name,
+                status=SKIP,
+                summary=f"Headroom extension not enabled (opt in with: headroom init -g {host})",
+            )
         return CheckResult(
             name=name,
             status=FAIL,
@@ -1436,8 +1446,18 @@ def doctor(
         check_wrap_marker_staleness(project_local_claude_settings),
         check_codex_routing(codex_config_path(), port, [codex_project_config_path()]),
         check_installed_hooks(expected_init_hooks(manifests)),
-        check_native_extension("pi", shutil.which("pi"), extension_version),
-        check_native_extension("omp", shutil.which("omp"), extension_version),
+        check_native_extension(
+            "pi",
+            shutil.which("pi"),
+            extension_version,
+            configured=any("pi" in m.targets for m in manifests),
+        ),
+        check_native_extension(
+            "omp",
+            shutil.which("omp"),
+            extension_version,
+            configured=any("omp" in m.targets for m in manifests),
+        ),
         check_native_extension_config(extension_config_path(), port),
 
         check_shell_env(os.environ, port),

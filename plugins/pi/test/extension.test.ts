@@ -125,12 +125,12 @@ describe("registerHeadroomExtension", () => {
     await expect(
       test.handlers.get("session_start")?.({ type: "session_start" }, ctx),
     ).resolves.toBeUndefined();
-    expect(() =>
+    await expect(
       test.handlers.get("tool_result")?.({ type: "tool_result" }, ctx),
-    ).not.toThrow();
-    expect(
+    ).resolves.toBeUndefined();
+    await expect(
       test.handlers.get("context")?.({ type: "context", messages: [] }, ctx),
-    ).toBeUndefined();
+    ).resolves.toBeUndefined();
     expect(() =>
       test.handlers.get("session_shutdown")?.({ type: "session_shutdown" }, ctx),
     ).not.toThrow();

@@ -87,8 +87,7 @@ Zero code changes. [Agent compatibility](#agent-compatibility) ·
 
 - **Library** — `compress(messages)` in Python or TypeScript, inline in any app.
 - **Proxy** — `headroom proxy --port 8787`, zero code changes, any language.
-- **Agent wrap** — `headroom wrap claude|codex|grok|copilot|cursor|aider|opencode|cline|continue|goose|openhands|openclaw|vibe|pi|omp|droid|zcode` in one command; undo with `headroom unwrap <tool>`.
-
+- **Agent wrap** — `headroom wrap claude|codex|grok|copilot|cursor|aider|opencode|cline|continue|goose|openhands|openclaw|vibe|omp|droid|zcode` in one command; undo with `headroom unwrap <tool>`.
 - **MCP server** — `headroom_compress`, `headroom_retrieve`, `headroom_stats` for any MCP client.
 - **Cross-agent memory** — one shared store across Claude, Codex, Gemini and Grok, with automatic dedup.
 - **`headroom learn`** — mines failed sessions and writes corrections to `CLAUDE.local.md` (default, gitignored), `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `GROK.md`.
@@ -168,7 +167,11 @@ by default). For Claude Code, Serena is registered for the wrapped project only
 (as a `local`-scope MCP server in `~/.claude.json`); use `--code-memory-scope user`
 to make it available in every project. `headroom unwrap` removes either registration.
 
-`headroom wrap ...` is session-scoped: its proxy exits with the wrapped agent.
+`headroom wrap ...` is session-scoped: a proxy that wrap started stops itself
+once no wrapped agent is still running and it has seen no HTTP or WebSocket
+traffic (from any client) for a grace period, 15 minutes by default
+(`HEADROOM_WRAP_ORPHAN_GRACE_SECONDS`, minimum 60), so expect it to keep
+listening for a while after the agent quits.
 For a proxy that survives reboots, use the turnkey `headroom deploy` command.
 Use `headroom install apply` when you need to choose a specific persistent
 service, scheduled task, Docker runtime, scope, or provider target; see the
@@ -295,7 +298,6 @@ Saved** card then reads `measured` rather than `estimated`, with the band.
 | Pi | ✅ | starts proxy + launches; install `headroom-pi` first |
 | Oh My Pi | ✅ | Anthropic + OpenAI/Codex · injects config · starts proxy + launches |
 | Factory Droid | ✅ | routes via `FACTORY_API_BASE_URL`; Anthropic-model turns compressed, other Factory traffic passed through |
-
 | Cortex Code | Library only | 60–65% savings in library mode; no `wrap` |
 | Kimi CLI | ✅ | OAuth bearer forwarded — log in once |
 | ZCode | ✅ | starts the proxy and prints base URLs for ZCode settings |
@@ -303,7 +305,8 @@ Saved** card then reads `measured` rather than `estimated`, with the band.
 [^third-party-upstream]: `headroom wrap` routes OpenAI-compatible traffic to the default upstream (`https://api.openai.com/v1`). For a third-party OpenAI-compatible provider (DeepSeek, Together, OpenRouter, a self-hosted gateway), pass `--openai-api-url https://api.deepseek.com/v1` — or set `OPENAI_TARGET_API_URL` before wrapping — otherwise your provider key is sent to OpenAI and rejected with `401 Incorrect API key provided`. See [OpenCode + DeepSeek](https://docs.headroomlabs.ai/docs/opencode-deepseek).
 
 Any OpenAI-compatible client works through `headroom proxy`. MCP-native clients:
-`headroom mcp install`. ### Durable Pi / Oh My Pi setup
+`headroom mcp install`.
+### Durable Pi / Oh My Pi setup
 
 The first durable Pi/OMP release is global/current-user only; project-local durable setup is not supported. Packed-host CI covers Pi `0.80.10`, `0.82.1`, and `0.84.1`, plus OMP `17.1.8`. The durable lifecycle gate covers exact Headroom/extension pins `0.34.0` and `0.35.0`, including idempotent reruns, upgrade, rollback, ownership-aware removal, and wrapper coexistence.
 
